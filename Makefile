@@ -13,10 +13,10 @@ start:			## Start services
 sh:			## Enter the container with the application
 	docker exec -it cache-redis-php sh
 
-test:			## Run tests. Params: {{ v=8.1 }}. Default latest PHP 8.1
+test:			## Run tests. Params: {{ v=8.1 }}, {{ coverage=1 }}. Default latest PHP 8.1
 	PHP_VERSION=$(filter-out $@,$(v)) docker compose -f tests/docker/docker-compose.yml build --pull cache-redis-php
 	make create-cluster
-	PHP_VERSION=$(filter-out $@,$(v)) docker compose -f tests/docker/docker-compose.yml run cache-redis-php vendor/bin/phpunit --colors=always
+	PHP_VERSION=$(filter-out $@,$(v)) docker compose -f tests/docker/docker-compose.yml run cache-redis-php vendor/bin/phpunit --colors=always $(if $(coverage),--coverage-clover coverage.xml,)
 	make down
 
 create-cluster:		## Create Redis cluster

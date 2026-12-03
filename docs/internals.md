@@ -17,6 +17,9 @@ make build v=8.1
 ```shell
 # {{ v }} = 8.0, 8.1, 8.2. Default PHP 8.1
 make test v=8.1
+
+# With code coverage report (coverage.xml)
+make test v=8.1 coverage=1
 ```
 
 ### Mutation testing
