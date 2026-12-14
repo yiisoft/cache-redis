@@ -2,6 +2,7 @@
 
 ## 2.0.1 under development
 
+- Chg #59: Replace Psalm with PHPStan (@dyaskur)
 - Enh #30: Remove unneeded casting to array in private method `RedisCache::iterableToArray()` (@vjik)
 - Chg #38: Bump minimum PHP version to `8.1` (@s1lver)
 - Chg #40: Make `RedisCache::$client` readonly (@s1lver)
