@@ -2,6 +2,7 @@
 
 ## 2.0.1 under development
 
+- Enh #60: Add PHP 8.6 support (@dyaskur)
 - Chg #59: Replace Psalm with PHPStan (@dyaskur)
 - Enh #30: Remove unneeded casting to array in private method `RedisCache::iterableToArray()` (@vjik)
 - Chg #38: Bump minimum PHP version to `8.1` (@s1lver)
