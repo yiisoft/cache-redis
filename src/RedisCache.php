@@ -9,7 +9,6 @@ use DateTime;
 use Predis\Client;
 use Predis\ClientInterface;
 use Predis\Connection\ConnectionInterface;
-use Predis\Connection\NodeConnectionInterface;
 use Predis\Response\Status;
 use Psr\SimpleCache\CacheInterface;
 use Traversable;
@@ -160,7 +159,7 @@ final class RedisCache implements CacheInterface
                 $this->client->expire($key, (int) $ttl);
             }
 
-            /** @var array<mixed>|null $results */
+            /** @var mixed[]|null $results */
             $results = $this->client->exec();
         }
 
@@ -210,7 +209,7 @@ final class RedisCache implements CacheInterface
     /**
      * Returns connections of the cluster, or an empty list when a single connection is used.
      *
-     * @return list<NodeConnectionInterface>
+     * @return list<ConnectionInterface>
      */
     private function getClusterConnections(): array
     {
@@ -220,7 +219,7 @@ final class RedisCache implements CacheInterface
 
         $connections = [];
         foreach ($this->connections as $connection) {
-            if ($connection instanceof NodeConnectionInterface) {
+            if ($connection instanceof ConnectionInterface) {
                 $connections[] = $connection;
             }
         }
@@ -255,7 +254,7 @@ final class RedisCache implements CacheInterface
      *
      * @template T
      * @param iterable<T> $iterable
-     * @return array<array-key,T>
+     * @return T[]
      */
     private function iterableToArray(iterable $iterable): array
     {
