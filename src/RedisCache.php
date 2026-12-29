@@ -9,7 +9,6 @@ use DateTime;
 use Predis\Client;
 use Predis\ClientInterface;
 use Predis\Connection\ConnectionInterface;
-use Predis\Connection\StreamConnection;
 use Predis\Response\Status;
 use Psr\SimpleCache\CacheInterface;
 use Traversable;
@@ -33,9 +32,9 @@ use function strval;
 final class RedisCache implements CacheInterface
 {
     /**
-     * @var array<ConnectionInterface>|ConnectionInterface $connections Predis connection instances to use.
+     * Predis connection instance to use.
      */
-    private readonly ConnectionInterface|array $connections;
+    private readonly ConnectionInterface $connections;
 
     /**
      * @param ClientInterface $client Predis client instance to use.
@@ -84,9 +83,7 @@ final class RedisCache implements CacheInterface
     public function clear(): bool
     {
         if ($this->isCluster()) {
-            /** @psalm-suppress MixedAssignment, PossibleRawObjectIteration */
-            foreach ($this->connections as $connection) {
-                /** @var StreamConnection $connection */
+            foreach ($this->getClusterConnections() as $connection) {
                 $client = new Client($connection->getParameters());
                 $client->flushdb();
             }
@@ -108,7 +105,6 @@ final class RedisCache implements CacheInterface
                 /** @var string|null $value */
                 $value = $this->get($key);
                 if (null !== $value) {
-                    /** @psalm-suppress MixedAssignment */
                     $values[$key] = unserialize($value);
                 }
             }
@@ -117,7 +113,6 @@ final class RedisCache implements CacheInterface
             $valuesFromCache = $this->client->mget($keys);
 
             $i = 0;
-            /** @psalm-suppress MixedAssignment */
             foreach ($values as $key => $value) {
                 $values[$key] = isset($valuesFromCache[$i]) ? unserialize($valuesFromCache[$i]) : $value;
                 $i++;
@@ -127,6 +122,11 @@ final class RedisCache implements CacheInterface
         return $values;
     }
 
+    /**
+     * @inheritDoc
+     *
+     * @param iterable<array-key, mixed> $values
+     */
     public function setMultiple(iterable $values, int|DateInterval|null $ttl = null): bool
     {
         $values = $this->iterableToArray($values);
@@ -161,7 +161,7 @@ final class RedisCache implements CacheInterface
                 $this->client->expire($key, (int) $ttl);
             }
 
-            /** @var array|null $results */
+            /** @var mixed[]|null $results */
             $results = $this->client->exec();
         }
 
@@ -172,14 +172,12 @@ final class RedisCache implements CacheInterface
     {
         $keys = $this->iterableToArray($keys);
 
-        /** @psalm-suppress MixedAssignment, MixedArgument */
         foreach ($keys as $index => $key) {
             if (!$this->has($key)) {
                 unset($keys[$index]);
             }
         }
 
-        /** @psalm-suppress MixedArgumentTypeCoercion */
         return empty($keys) || $this->client->del($keys) === count($keys);
     }
 
@@ -199,17 +197,36 @@ final class RedisCache implements CacheInterface
      */
     private function isCluster(): bool
     {
-        /** @psalm-suppress MixedAssignment, PossibleRawObjectIteration */
-        foreach ($this->connections as $connection) {
-            /** @var StreamConnection $connection */
-            $cluster = (new Client($connection->getParameters()))->info('Cluster');
-            /** @psalm-suppress MixedArrayAccess */
-            if (isset($cluster['Cluster']['cluster_enabled']) && 1 === (int) $cluster['Cluster']['cluster_enabled']) {
+        foreach ($this->getClusterConnections() as $connection) {
+            /** @var array<string, array<string, string>>|null $info */
+            $info = (new Client($connection->getParameters()))->info('Cluster');
+            if (isset($info['Cluster']['cluster_enabled']) && 1 === (int) $info['Cluster']['cluster_enabled']) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Returns connections of the cluster, or an empty list when a single connection is used.
+     *
+     * @return list<ConnectionInterface>
+     */
+    private function getClusterConnections(): array
+    {
+        if (!$this->connections instanceof Traversable) {
+            return [];
+        }
+
+        $connections = [];
+        foreach ($this->connections as $connection) {
+            if ($connection instanceof ConnectionInterface) {
+                $connections[] = $connection;
+            }
+        }
+
+        return $connections;
     }
 
     /**
@@ -226,9 +243,7 @@ final class RedisCache implements CacheInterface
         }
 
         if ($ttl instanceof DateInterval) {
-            return (new DateTime('@0'))
-                ->add($ttl)
-                ->getTimestamp();
+            return (new DateTime('@0'))->add($ttl)->getTimestamp();
         }
 
         return (int) $ttl;
@@ -237,9 +252,9 @@ final class RedisCache implements CacheInterface
     /**
      * Converts iterable to array.
      *
-     * @psalm-template T
-     * @psalm-param iterable<T> $iterable
-     * @psalm-return array<array-key,T>
+     * @template T
+     * @param iterable<T> $iterable
+     * @return T[]
      */
     private function iterableToArray(iterable $iterable): array
     {

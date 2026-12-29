@@ -36,5 +36,5 @@ coverage:		## Run code coverage. Params: {{ v=8.1 }}. Default latest PHP 8.1
 	make down
 
 static-analyze:		## Run code static analyze. Params: {{ v=8.1 }}. Default latest PHP 8.1
-	PHP_VERSION=$(filter-out $@,$(v)) docker compose -f tests/docker/docker-compose.yml run cache-redis-php vendor/bin/psalm --config=psalm.xml --stats --php-version=$(v)
+	PHP_VERSION=$(filter-out $@,$(v)) docker compose -f tests/docker/docker-compose.yml run cache-redis-php vendor/bin/phpstan analyse
 	make down
