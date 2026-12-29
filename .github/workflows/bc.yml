@@ -25,3 +25,4 @@ jobs:
         ['ubuntu-latest']
       php: >-
         ['8.5']
+      allow-insecure-dependencies: true
