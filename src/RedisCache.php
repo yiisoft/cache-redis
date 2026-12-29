@@ -123,6 +123,8 @@ final class RedisCache implements CacheInterface
     }
 
     /**
+     * @inheritDoc
+     *
      * @param iterable<array-key, mixed> $values
      */
     public function setMultiple(iterable $values, int|DateInterval|null $ttl = null): bool
@@ -242,7 +244,7 @@ final class RedisCache implements CacheInterface
 
         if ($ttl instanceof DateInterval) {
             return (new DateTime('@0'))
-                ->add($ttl)
+            ->add($ttl)
                 ->getTimestamp();
         }
 
