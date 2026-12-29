@@ -1,5 +1,9 @@
 # Yii Caching Library - Redis Handler Change Log
 
+## 2.1.1 under development
+
+- no changes in this release.
+
 ## 2.1.0 December 29, 2026
 
 - Chg #38: Bump minimum PHP version to `8.1` (@s1lver)
